@@ -1,0 +1,86 @@
+### Dùng với extension "REST Client" (humao.rest-client) trong VS Code.
+### Bấm "Send Request" phía trên mỗi khối. Chạy theo thứ tự từ trên xuống.
+
+@baseUrl = http://localhost:8005
+
+### 1. Đăng ký
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "email": "trungnh@hcmute.edu.vn",
+  "password": "123456",
+  "fullName": "Nguyễn Hữu Trung"
+}
+
+### 2. Đăng nhập -> nhận access token + refresh token
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "trungnh@hcmute.edu.vn",
+  "password": "123456"
+}
+
+###
+@accessToken = {{login.response.body.token}}
+@refreshToken = {{login.response.body.refreshToken}}
+
+### 3. Gọi API có bảo vệ: người dùng hiện tại
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{accessToken}}
+
+### 4. Danh sách người dùng
+GET {{baseUrl}}/users
+Authorization: Bearer {{accessToken}}
+
+### 5. Gọi không có token -> 401
+GET {{baseUrl}}/users/me
+
+### 6. Refresh token -> cặp token mới (token cũ bị thu hồi)
+# @name refresh
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+###
+@newAccessToken = {{refresh.response.body.token}}
+@newRefreshToken = {{refresh.response.body.refreshToken}}
+
+### 7. Dùng lại refresh token CŨ -> 401 (reuse detection, thu hồi mọi phiên)
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### 8. Thu hồi 1 refresh token cụ thể (cần access token còn hiệu lực)
+POST {{baseUrl}}/auth/revoke
+Authorization: Bearer {{newAccessToken}}
+Content-Type: application/json
+
+{
+  "refreshToken": "{{newRefreshToken}}"
+}
+
+### 9. Đăng xuất: thu hồi access token hiện tại (+ refresh token)
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{newAccessToken}}
+Content-Type: application/json
+
+{
+  "refreshToken": "{{newRefreshToken}}"
+}
+
+### 10. Dùng lại access token đã logout -> 401 "đã bị thu hồi"
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{newAccessToken}}
+
+### 11. Đăng xuất mọi thiết bị
+POST {{baseUrl}}/auth/revoke-all
+Authorization: Bearer {{newAccessToken}}

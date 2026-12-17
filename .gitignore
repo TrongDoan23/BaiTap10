@@ -1,0 +1,17 @@
+# Build
+target/
+*.class
+*.log
+
+# Thông tin nhạy cảm - KHÔNG đưa lên GitHub
+secrets.properties
+
+# IDE
+.vscode/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.factorypath
+.DS_Store
